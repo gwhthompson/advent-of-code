@@ -1,0 +1,58 @@
+[project]
+name = "advent-of-code"
+version = "0.1.0"
+description = "Advent of Code solutions, and the runner that solves each day at unlock"
+requires-python = ">=3.13"
+license = "MIT"
+license-files = ["LICENSE"]
+classifiers = ["Private :: Do Not Upload"]
+dependencies = [
+    "beautifulsoup4",
+    "httpx",
+    "networkx",
+    "python-dotenv",
+    "typer",
+    "z3-solver",
+]
+
+[project.scripts]
+aoc = "aoc.cli:app"
+
+[dependency-groups]
+dev = [
+    "pyrefly",
+    "pytest",
+    "ruff",
+    "types-networkx>=3.6.1.20261126",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["aoc"]
+
+[tool.pytest]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = ["--import-mode=importlib"]
+strict = true
+empty_parameter_set_mark = "fail_at_collect"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["F", "E", "I", "B", "UP", "SIM", "RUF", "N", "PT", "ERA", "C4", "RET", "PERF", "PTH", "FURB", "PL"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["PLR2004"]
+
+[tool.pyrefly]
+project-includes = ["aoc", "solutions", "tests"]
+preset = "strict"
+
+[tool.pyrefly.errors]
+unannotated-return = "error"
+untyped-import = "error"

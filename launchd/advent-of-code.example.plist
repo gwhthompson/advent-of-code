@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.example.advent-of-code</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/Users/YOU/advent-of-code/scripts/run-day</string>
+    </array>
+    <key>StartCalendarInterval</key>
+    <array>
+        <dict><key>Month</key><integer>12</integer><key>Day</key><integer>1</integer><key>Hour</key><integer>4</integer><key>Minute</key><integer>50</integer></dict>
+        <dict><key>Month</key><integer>12</integer><key>Day</key><integer>2</integer><key>Hour</key><integer>4</integer><key>Minute</key><integer>50</integer></dict>
+        <dict><key>Month</key><integer>12</integer><key>Day</key><integer>3</integer><key>Hour</key><integer>4</integer><key>Minute</key><integer>50</integer></dict>
+        <dict><key>Month</key><integer>12</integer><key>Day</key><integer>4</integer><key>Hour</key><integer>4</integer><key>Minute</key><integer>50</integer></dict>
+        <dict><key>Month</key><integer>12</integer><key>Day</key><integer>5</integer><key>Hour</key><integer>4</integer><key>Minute</key><integer>50</integer></dict>
+        <dict><key>Month</key><integer>12</integer><key>Day</key><integer>6</integer><key>Hour</key><integer>4</integer><key>Minute</key><integer>50</integer></dict>
+        <dict><key>Month</key><integer>12</integer><key>Day</key><integer>7</integer><key>Hour</key><integer>4</integer><key>Minute</key><integer>50</integer></dict>
+        <dict><key>Month</key><integer>12</integer><key>Day</key><integer>8</integer><key>Hour</key><integer>4</integer><key>Minute</key><integer>50</integer></dict>
+        <dict><key>Month</key><integer>12</integer><key>Day</key><integer>9</integer><key>Hour</key><integer>4</integer><key>Minute</key><integer>50</integer></dict>
+        <dict><key>Month</key><integer>12</integer><key>Day</key><integer>10</integer><key>Hour</key><integer>4</integer><key>Minute</key><integer>50</integer></dict>
+        <dict><key>Month</key><integer>12</integer><key>Day</key><integer>11</integer><key>Hour</key><integer>4</integer><key>Minute</key><integer>50</integer></dict>
+        <dict><key>Month</key><integer>12</integer><key>Day</key><integer>12</integer><key>Hour</key><integer>4</integer><key>Minute</key><integer>50</integer></dict>
+    </array>
+    <key>StandardOutPath</key>
+    <string>/Users/YOU/Library/Logs/advent-of-code.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/YOU/Library/Logs/advent-of-code.log</string>
+</dict>
+</plist>

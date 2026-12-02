@@ -1,0 +1,72 @@
+{
+  "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": true,
+    "autoAllowBashIfSandboxed": true,
+    "allowUnsandboxedCommands": false,
+    "network": {
+      "allowedDomains": ["adventofcode.com"],
+      "strictAllowlist": true
+    },
+    "filesystem": {
+      "denyWrite": [
+        "~/advent-of-code/aoc",
+        "~/advent-of-code/scripts",
+        "~/advent-of-code/runner",
+        "~/advent-of-code/.claude",
+        "~/advent-of-code/tests/runner",
+        "~/advent-of-code/pyproject.toml",
+        "~/advent-of-code/CLAUDE.md",
+        "~/advent-of-code/README.md",
+        "~/advent-of-code/.gitignore",
+        "~/advent-of-code/.venv",
+        "~/advent-of-code/.git/config",
+        "~/advent-of-code/.git/hooks"
+      ]
+    },
+    "credentials": {
+      "files": [
+        { "path": "~/.env", "mode": "deny" },
+        { "path": "~/.config/chezmoi/key.txt", "mode": "deny" },
+        { "path": "~/.claude/.credentials.json", "mode": "deny" },
+        { "path": "~/.ssh", "mode": "deny" }
+      ],
+      "envVars": [{ "name": "CLAUDE_CODE_OAUTH_TOKEN", "mode": "deny" }]
+    }
+  },
+  "permissions": {
+    "deny": [
+      "Agent",
+      "WebFetch",
+      "WebSearch",
+      "Read(~/.env)",
+      "Read(~/.config/chezmoi/key.txt)",
+      "Read(~/.claude/.credentials.json)",
+      "Read(~/.ssh/**)",
+      "Edit(~/advent-of-code/aoc/**)",
+      "Edit(~/advent-of-code/scripts/**)",
+      "Edit(~/advent-of-code/runner/**)",
+      "Edit(~/advent-of-code/.claude/**)",
+      "Edit(~/advent-of-code/tests/runner/**)",
+      "Edit(~/advent-of-code/pyproject.toml)",
+      "Edit(~/advent-of-code/CLAUDE.md)",
+      "Edit(~/advent-of-code/README.md)",
+      "Edit(~/advent-of-code/.gitignore)",
+      "Edit(~/advent-of-code/.venv/**)",
+      "Edit(~/advent-of-code/.git/config)",
+      "Edit(~/advent-of-code/.git/hooks/**)",
+      "Bash(git commit --no-verify *)",
+      "Bash(git commit * --no-verify *)",
+      "Bash(git commit * --no-verify)",
+      "Bash(git commit -n *)",
+      "Bash(git commit * -n *)",
+      "Bash(git commit * -n)",
+      "Bash(git config *)",
+      "Bash(git -c *)"
+    ]
+  },
+  "claudeMdExcludes": ["/Users/*/.claude/CLAUDE.md"],
+  "autoMemoryEnabled": false,
+  "disableClaudeAiConnectors": true,
+  "fastMode": false
+}
