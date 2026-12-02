@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -26,7 +27,20 @@ LOGIN_ON_THIS_MACHINE = "the login on this machine"
 CREDENTIALS_COMMAND = Path.home() / ".config/advent-of-code/claude-credentials"
 CREDENTIALS_TIME_LIMIT_SECONDS = 150
 MOST_A_SESSION_MAY_SPEND_USD = 25
-PUSH_TIME_LIMIT_SECONDS = 300
+GIT_TIME_LIMIT_SECONDS = 300
+ENDS_OF_WHAT_A_PUSH_SENDS = ("refs/remotes/origin/main^{commit}", "refs/heads/main^{commit}")
+NAMES_OF_EVERY_FILE_TOUCHED = ("-m", "--no-renames", "--format=", "--name-only", "-z")
+READING_ONLY_WHAT_A_PUSH_SENDS = (
+    "--no-replace-objects",
+    "-c",
+    "core.commitGraph=false",
+    "-c",
+    "pack.useBitmaps=false",
+)
+FILE_A_SESSION_COMMITS = re.compile(
+    r"solutions/y\d{4}/day\d\d\.py|tests/y\d{4}/test_day\d\d\.py|RESULTS\.md", re.ASCII
+)
+DOTENV = Path.home() / ".env"
 CONFIG_WITH_NOTHING_ON_A_REMOVABLE_VOLUME = Path.home() / ".advent-of-code-runner"
 FAILED_START = timedelta(minutes=2)
 PAUSE_AFTER_A_FAILED_START = timedelta(minutes=5)
@@ -180,8 +194,9 @@ def run_attempt(
 ) -> int:
     LOGS.mkdir(exist_ok=True)
     log = session_log(puzzle, attempt)
+    set_aside_a_log_from_an_earlier_run(log)
     print(f"{now().isoformat()} attempt {attempt}: {model}, log {log}")
-    with log.open("w") as live_record:
+    with log.open("x") as live_record:
         session = subprocess.Popen(
             [
                 "claude",
@@ -221,12 +236,19 @@ def session_log(puzzle: Puzzle, attempt: int) -> Path:
     return LOGS / f"{puzzle.slug}-attempt{attempt}.jsonl"
 
 
+def set_aside_a_log_from_an_earlier_run(log: Path) -> None:
+    if log.is_symlink() or log.exists():
+        log.rename(log.with_stem(f"{log.stem}-until-{now():%Y%m%dT%H%M%S}"))
+
+
 def session_did_any_work(log: Path) -> bool:
     return log.exists() and '"type":"tool_use"' in log.read_text(errors="replace")
 
 
 def unstage_what_an_earlier_session_left(root: Path = ROOT) -> None:
-    subprocess.run(["git", "reset", "-q"], cwd=root, check=False)
+    reset = git(root, "reset", "-q")
+    if reset.returncode != 0:
+        print(f"{now().isoformat()} git reset: {reset.stderr.strip()[-300:]}")
 
 
 def stop(session: subprocess.Popen[bytes]) -> None:
@@ -255,7 +277,7 @@ def run_day(puzzle: Puzzle, first_time_box: timedelta = FIRST_ATTEMPT_TIME_BOX) 
 
 
 def run_attempts(puzzle: Puzzle, first_time_box: timedelta) -> None:
-    shared = environment_shared_by_every_account(Path.home() / ".env")
+    shared = environment_shared_by_every_account(DOTENV)
     print(f"{now().isoformat()} {claude_version(shared)}")
     choice = choice_that_answers(shared)
     until_unlock = puzzle.unlock - now()
@@ -293,33 +315,68 @@ def run_attempts(puzzle: Puzzle, first_time_box: timedelta) -> None:
             time_boxes.pop(0)
 
 
-def push_commits_not_yet_upstream(root: Path = ROOT) -> None:
+def push_commits_not_yet_upstream(root: Path = ROOT, dotenv: Path = DOTENV) -> None:
     try:
-        ahead = subprocess.run(
-            ["git", "rev-list", "--count", "main@{upstream}..main"],
-            cwd=root,
-            capture_output=True,
-            text=True,
-            errors="replace",
-            check=False,
-        )
-        if ahead.stdout.strip() == "0":
-            return
-        pushed = subprocess.run(
-            ["git", "push", "--no-follow-tags", "origin", "main"],
-            cwd=root,
-            stdin=subprocess.DEVNULL,
-            capture_output=True,
-            text=True,
-            errors="replace",
-            timeout=PUSH_TIME_LIMIT_SECONDS,
-            check=False,
-        )
-    except (OSError, subprocess.TimeoutExpired) as failure:
-        print(f"{now().isoformat()} push: {type(failure).__name__}")
-        return
-    said = (ahead.stderr + pushed.stderr).strip()[-300:]
-    print(f"{now().isoformat()} push: exit {pushed.returncode}, {said}")
+        outcome = outcome_of_a_push(root, dotenv_values(dotenv).get("AOC_SESSION"))
+    except (OSError, ValueError, subprocess.TimeoutExpired) as failure:
+        outcome = type(failure).__name__
+    if outcome:
+        print(f"{now().isoformat()} push: {outcome}")
+
+
+def outcome_of_a_push(root: Path, cookie: str | None) -> str | None:
+    fetched = git(root, "fetch", "--quiet", "origin")
+    ends = git(root, "rev-parse", *ENDS_OF_WHAT_A_PUSH_SENDS)
+    if failure := first_failure(fetched, ends):
+        return failure
+    published, to_push = ends.stdout.split()
+    commits = f"{published}..{to_push}"
+    objects = git(root, "rev-list", "--objects", "--no-object-names", commits)
+    if objects.returncode == 0 and not objects.stdout.strip():
+        return None
+    if refusal := reason_to_push_nothing(root, commits, objects, cookie):
+        return refusal
+    pushed = git(root, "push", "--no-follow-tags", "origin", f"{to_push}:refs/heads/main")
+    return f"exit {pushed.returncode}, {pushed.stderr.strip()[-300:]}"
+
+
+def reason_to_push_nothing(
+    root: Path, commits: str, objects: subprocess.CompletedProcess[str], cookie: str | None
+) -> str | None:
+    touched = git(root, "log", *NAMES_OF_EVERY_FILE_TOUCHED, commits)
+    contents = git(root, "cat-file", "--batch", given=objects.stdout)
+    if failure := first_failure(objects, touched, contents):
+        return failure
+    paths = set(touched.stdout.split("\0")) - {""}
+    stray = sorted(path for path in paths if not FILE_A_SESSION_COMMITS.fullmatch(path))
+    if stray:
+        return f"not pushed, a commit not yet upstream touches {stray}"
+    if not cookie:
+        return "not pushed, no AOC_SESSION is known to look for"
+    if cookie in contents.stdout:
+        return "not pushed, a commit not yet upstream holds the session cookie"
+    return None
+
+
+def first_failure(*steps: subprocess.CompletedProcess[str]) -> str | None:
+    return next(
+        (f"not pushed, {step.stderr.strip()[-300:]}" for step in steps if step.returncode != 0),
+        None,
+    )
+
+
+def git(root: Path, *arguments: str, given: str = "") -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["git", *READING_ONLY_WHAT_A_PUSH_SENDS, *arguments],
+        cwd=root,
+        env={**os.environ, "GIT_COMMON_DIR": str(root / ".git")},
+        input=given,
+        capture_output=True,
+        text=True,
+        errors="replace",
+        timeout=GIT_TIME_LIMIT_SECONDS,
+        check=False,
+    )
 
 
 def claude_version(environment: dict[str, str]) -> str:

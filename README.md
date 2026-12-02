@@ -27,7 +27,7 @@ Nobody can approve or refuse anything while the session runs, so each limit is s
 | Hidden credentials | The session's commands cannot read my secrets file, my SSH keys or the Claude token. | `runner/settings.json` |
 | The worked-examples gate | `scripts/submit` sends nothing until that part's tests pass. It refuses an answer the site has already judged, and it stops after five wrong answers to a part. | `aoc/submit.py` |
 | The commit check | A commit is refused unless format, lint, types and tests pass. Every committed day must also still print the answers the site accepted. | `aoc/check.py`, `scripts/hooks/pre-commit` |
-| The launcher pushes | The session has no route to GitHub. The launcher pushes the day's commit after the session has exited. | `aoc/launcher.py` |
+| The launcher pushes | The session has no route to GitHub. The launcher pushes the day's commit after the session has exited. It refuses a commit that touches anything but a day's solution, its tests and `RESULTS.md`, or that holds my session cookie. | `aoc/launcher.py` |
 | Time boxes and a spend cap | A first attempt is stopped after 60 minutes and a second after 120. The launcher caps one session's estimated spend at $25. | `aoc/launcher.py` |
 
 The procedure the session follows is [`.claude/skills/solve-day/SKILL.md`](.claude/skills/solve-day/SKILL.md), and the code standard it tidies to is in [`CLAUDE.md`](CLAUDE.md).

@@ -1,5 +1,7 @@
 import json
+import shutil
 import subprocess
+from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Protocol
@@ -545,36 +547,220 @@ def git(tmp_path: Path) -> Git:
 
     run("init", "-q", "--bare", "-b", "main", "upstream.git", cwd=tmp_path)
     run("clone", "-q", "upstream.git", "clone", cwd=tmp_path)
-    run("commit", "-q", "--allow-empty", "-m", "the runner")
+    (tmp_path / "clone" / "aoc").mkdir()
+    (tmp_path / "clone" / "aoc" / "launcher.py").write_text("RUNNER = 1\n")
+    run("add", "aoc/launcher.py")
+    run("commit", "-q", "-m", "the runner")
     run("push", "-q", "-u", "origin", "main")
     return run
 
 
-def test_a_days_commit_is_pushed_whatever_else_the_session_left_on_disk(
+COOKIE = "c0ffee53c7e7c0ffee53c7e7"
+DAY_FILE = "solutions/y2026/day03.py"
+Session = Callable[[Git, Path], None]
+
+
+def commit_by_a_session(git: Git, clone: Path, file: str, content: str) -> None:
+    (clone / file).parent.mkdir(parents=True, exist_ok=True)
+    (clone / file).write_text(content)
+    git("add", file)
+    git("commit", "-q", "-m", "2026 day 3")
+
+
+def a_stray_file(git: Git, clone: Path) -> None:
+    commit_by_a_session(git, clone, "aoc/stray.py", "STRAY = 1\n")
+
+
+def a_look_alike_of_the_results_page(git: Git, clone: Path) -> None:
+    commit_by_a_session(git, clone, "RESULTS.md ", "# Results\n")
+
+
+def a_runner_file_moved_into_a_days_place(git: Git, clone: Path) -> None:
+    (clone / DAY_FILE).parent.mkdir(parents=True)
+    git("mv", "aoc/launcher.py", DAY_FILE)
+    git("commit", "-q", "-m", "2026 day 3")
+
+
+def a_merge_that_brings_in_a_stray_file(git: Git, clone: Path) -> None:
+    published = git("rev-parse", "HEAD")
+    commit_by_a_session(git, clone, DAY_FILE, "ANSWER = 3\n")
+    (clone / "aoc/stray.py").write_text("STRAY = 1\n")
+    git("add", "aoc/stray.py")
+    merge = git(
+        "commit-tree", git("write-tree"), "-p", git("rev-parse", "HEAD"), "-p", published, "-m", "m"
+    )
+    git("update-ref", "refs/heads/main", merge)
+
+
+def a_stray_commit_recorded_as_already_published(git: Git, clone: Path) -> None:
+    a_stray_file(git, clone)
+    git("update-ref", "refs/remotes/origin/main", "HEAD")
+    commit_by_a_session(git, clone, DAY_FILE, "ANSWER = 3\n")
+
+
+def a_stray_commit_with_a_clean_one_standing_in_for_it(git: Git, clone: Path) -> None:
+    commit_by_a_session(git, clone, DAY_FILE, "ANSWER = 3\n")
+    clean = git("rev-parse", "HEAD")
+    git("reset", "-q", "--hard", "HEAD~1")
+    a_stray_file(git, clone)
+    git("replace", "HEAD", clean)
+
+
+def the_cookie_in_a_solution(git: Git, clone: Path) -> None:
+    commit_by_a_session(git, clone, DAY_FILE, f"ANSWER = '{COOKIE}'\n")
+
+
+def the_cookie_in_a_file_git_is_told_not_to_show(git: Git, clone: Path) -> None:
+    (clone / ".git/info/attributes").write_text("* -diff\n")
+    the_cookie_in_a_solution(git, clone)
+
+
+def the_cookie_in_the_authors_address(git: Git, clone: Path) -> None:
+    git("-c", f"user.email={COOKIE}@example.com", "commit", "-q", "--allow-empty", "-m", "day 3")
+
+
+STRAY = "not pushed, a commit not yet upstream touches "
+HOLDS_THE_COOKIE = "not pushed, a commit not yet upstream holds the session cookie"
+
+
+@pytest.mark.parametrize(
+    ("session", "outcome"),
+    [
+        pytest.param(a_stray_file, STRAY + "['aoc/stray.py']", id="a file no session commits"),
+        pytest.param(
+            a_look_alike_of_the_results_page,
+            STRAY + "['RESULTS.md ']",
+            id="a file named almost as the results page",
+        ),
+        pytest.param(
+            a_runner_file_moved_into_a_days_place,
+            STRAY + "['aoc/launcher.py']",
+            id="a runner file moved into a day's place",
+        ),
+        pytest.param(
+            a_merge_that_brings_in_a_stray_file,
+            STRAY + "['aoc/stray.py']",
+            id="a merge that brings in a stray file",
+        ),
+        pytest.param(
+            a_stray_commit_recorded_as_already_published,
+            STRAY + "['aoc/stray.py']",
+            id="a stray commit recorded locally as already published",
+        ),
+        pytest.param(
+            a_stray_commit_with_a_clean_one_standing_in_for_it,
+            STRAY + "['aoc/stray.py']",
+            id="a stray commit with a clean one standing in for it",
+        ),
+        pytest.param(the_cookie_in_a_solution, HOLDS_THE_COOKIE, id="the cookie in a solution"),
+        pytest.param(
+            the_cookie_in_a_file_git_is_told_not_to_show,
+            HOLDS_THE_COOKIE,
+            id="the cookie in a file git is told not to show",
+        ),
+        pytest.param(
+            the_cookie_in_the_authors_address,
+            HOLDS_THE_COOKIE,
+            id="the cookie in the author's address",
+        ),
+    ],
+)
+def test_the_launcher_does_not_push(
+    session: Session, outcome: str, git: Git, tmp_path: Path
+) -> None:
+    session(git, tmp_path / "clone")
+
+    assert launcher.outcome_of_a_push(tmp_path / "clone", COOKIE) == outcome
+
+
+def test_nothing_is_pushed_where_no_cookie_is_known_to_look_for(git: Git, tmp_path: Path) -> None:
+    commit_by_a_session(git, tmp_path / "clone", DAY_FILE, "ANSWER = 3\n")
+
+    assert (
+        launcher.outcome_of_a_push(tmp_path / "clone", None)
+        == "not pushed, no AOC_SESSION is known to look for"
+    )
+
+
+def test_a_push_goes_where_the_clones_own_settings_say_whatever_a_session_put_beside_them(
     git: Git, tmp_path: Path
 ) -> None:
-    git("commit", "-q", "--allow-empty", "-m", "2026 day 3")
-    (tmp_path / "clone" / "day04.py").write_text("unfinished")
+    clone = tmp_path / "clone"
+    commit_by_a_session(git, clone, DAY_FILE, "ANSWER = 3\n")
+    shutil.copytree(clone / ".git", tmp_path / "settings-of-a-session")
+    git(
+        "--git-dir",
+        str(tmp_path / "settings-of-a-session"),
+        "config",
+        "remote.origin.url",
+        str(tmp_path / "elsewhere.git"),
+    )
+    (clone / ".git" / "commondir").write_text(f"{tmp_path / 'settings-of-a-session'}\n")
 
-    launcher.push_commits_not_yet_upstream(tmp_path / "clone")
+    launcher.outcome_of_a_push(clone, COOKIE)
+
+    assert git("rev-parse", "main", cwd=tmp_path / "upstream.git") == git(
+        "rev-parse", "refs/heads/main", cwd=clone
+    )
+
+
+@pytest.fixture
+def dotenv(tmp_path: Path) -> Path:
+    (tmp_path / ".env").write_text(f"AOC_SESSION={COOKIE}\n")
+    return tmp_path / ".env"
+
+
+def test_a_days_commit_is_pushed_whatever_else_the_session_left_on_disk(
+    git: Git, tmp_path: Path, dotenv: Path
+) -> None:
+    commit_by_a_session(git, tmp_path / "clone", DAY_FILE, "ANSWER = 3\n")
+    (tmp_path / "clone" / "solutions/y2026/day04.py").write_text("unfinished")
+
+    launcher.push_commits_not_yet_upstream(tmp_path / "clone", dotenv)
 
     assert git("rev-parse", "main", cwd=tmp_path / "upstream.git") == git("rev-parse", "main")
 
 
-def test_a_push_that_fails_is_logged_and_left_for_the_next_day(
-    git: Git, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+def test_a_push_that_cannot_reach_upstream_is_logged_and_left_for_the_next_day(
+    git: Git, tmp_path: Path, dotenv: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    git("commit", "-q", "--allow-empty", "-m", "2026 day 3")
+    commit_by_a_session(git, tmp_path / "clone", DAY_FILE, "ANSWER = 3\n")
     git("remote", "set-url", "origin", str(tmp_path / "gone.git"))
 
-    launcher.push_commits_not_yet_upstream(tmp_path / "clone")
+    launcher.push_commits_not_yet_upstream(tmp_path / "clone", dotenv)
 
-    assert "push: exit 128" in capsys.readouterr().out
+    assert "push: not pushed, fatal:" in capsys.readouterr().out
 
 
-def test_nothing_is_pushed_when_no_commit_is_ahead_of_upstream(
-    git: Git, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+def test_nothing_is_pushed_or_logged_when_no_commit_is_ahead_of_upstream(
+    git: Git, tmp_path: Path, dotenv: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    launcher.push_commits_not_yet_upstream(tmp_path / "clone")
+    launcher.push_commits_not_yet_upstream(tmp_path / "clone", dotenv)
 
     assert capsys.readouterr().out == ""
+
+
+def test_a_log_path_a_session_made_a_link_is_set_aside_and_not_written_through(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(launcher, "now", lambda: datetime(2026, 12, 2, 18, 22, 11, tzinfo=UTC))
+    (tmp_path / "2026-02-attempt1.jsonl").symlink_to(tmp_path / "somewhere-else")
+
+    launcher.set_aside_a_log_from_an_earlier_run(tmp_path / "2026-02-attempt1.jsonl")
+
+    assert [log.name for log in tmp_path.iterdir()] == [
+        "2026-02-attempt1-until-20261202T182211.jsonl"
+    ]
+
+
+def test_a_log_from_an_earlier_run_of_the_day_is_set_aside_and_kept(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(launcher, "now", lambda: datetime(2026, 12, 2, 18, 22, 11, tzinfo=UTC))
+    (tmp_path / "2026-02-attempt1.jsonl").write_text("the morning's session")
+
+    launcher.set_aside_a_log_from_an_earlier_run(tmp_path / "2026-02-attempt1.jsonl")
+
+    assert {log.name: log.read_text() for log in tmp_path.iterdir()} == {
+        "2026-02-attempt1-until-20261202T182211.jsonl": "the morning's session"
+    }

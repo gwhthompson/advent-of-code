@@ -3,7 +3,7 @@
 - `scripts/check` is the one check: ruff format, ruff lint, pyrefly, the layout and comment rules, the tests, each committed day run on its real input against the answers the site accepted, and `RESULTS.md` rebuilt and compared. It covers the files git tracks or has staged, so a day left unfinished on disk never fails it. A git pre-commit hook runs it, so a commit that fails it is refused. After a fresh clone, switch the hook on with `git config core.hooksPath scripts/hooks`. The day tests read `.cache/`, so it passes only where those days have been fetched. A day with no accepted answers in `.cache/` is not run.
 - `.cache/`, `logs/` and `notes/` are never committed. Puzzle text, examples and inputs live only in `.cache/`, and no committed file quotes them. A test loads an example block with `aoc.data.example` and an example given inside a sentence with `aoc.data.inline_example`.
 - `notes/` holds one result note per day and the build record. Read the latest note before changing the runner.
-- A day is solved by `/solve-day YEAR DAY`, which `scripts/run-day` starts under launchd with `runner/settings.json`. The session commits the day and the launcher pushes it.
+- A day is solved by `/solve-day YEAR DAY`, which `scripts/run-day` starts under launchd with `runner/settings.json`. The session commits the day and the launcher pushes it. The launcher pushes nothing while a commit not yet on GitHub touches any file but a day's solution, its test and `RESULTS.md`, so a change to anything else is pushed by hand before the next run.
 
 ## Code standard
 
