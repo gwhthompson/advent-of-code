@@ -9,3 +9,4 @@ Each time runs from the puzzle's unlock to the accepted answer. `scripts/results
 | 3 | 0:00:24 | 1 | 0:00:41 | 1 |
 | 4 | 0:06:51 | 1 | 0:14:37 | 1 |
 | 5 | 0:00:45 | 1 | 0:01:02 | 1 |
+| 6 | 0:00:19 | 1 | 0:00:56 | 1 |
