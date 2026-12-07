@@ -1,6 +1,6 @@
 # Advent of Code
 
-A Claude Code session solves each 2026 puzzle on my machine with nobody present, and this repository is the code that runs it. On the first two days both stars were in within 42 seconds of the unlock, with every answer right first time.
+A Claude Code session solves each 2026 puzzle on my machine with nobody present, and this repository is the code that runs it. On five of the first seven days both stars were in within 62 seconds of the unlock, and every answer sent was right first time.
 
 ## What this is
 
@@ -34,7 +34,12 @@ The procedure the session follows is [`.claude/skills/solve-day/SKILL.md`](.clau
 
 ## What went wrong
 
-All of this happened in rehearsal on past puzzles or while building the runner. None of it happened during a 2026 solve.
+Two things went wrong during the 2026 event.
+
+- **A slow machine on day 4.** Ten minutes before the unlock, `claude --version` took longer than 30 seconds to answer and most of the model checks got no reply. The session ran on the fallback model and took 14 minutes over the two stars. The commit check never finished in either attempt, so the day was left uncommitted. I committed it three days later, when the same check passed. I have not found what slowed the machine.
+- **A part with no worked example on day 7.** Part two's text gave no example to test against, and the skill does not send an answer for a part like that. The session had its answer about four minutes after the unlock and left it in its note. I had it sent nine hours later and it was right.
+
+Everything else happened in rehearsal on past puzzles or while building the runner.
 
 - **A consent prompt nobody could answer.** My Claude Code configuration folder links to an external disk. Under launchd, macOS asked for consent to reach that disk and the prompt waited on an empty screen, so every session hung at startup. Twice a rehearsal stopped before a solve began. Sessions now save no transcript, and a session that runs on a token gets a configuration folder on the internal disk.
 - **A deny rule that blocked the session's own commit.** A rule denying edits under `.git/` also applied inside the sandbox, so `git add` could not write the index. Three practice days were solved and left uncommitted. The rule now covers only `.git/config` and `.git/hooks`.
