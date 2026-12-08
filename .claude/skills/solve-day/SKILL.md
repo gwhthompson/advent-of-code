@@ -51,6 +51,7 @@ An earlier attempt at this day may have been stopped part-way. Check first:
    - An example given inside a sentence, with no `<pre>` of its own, is never written in a test either. Save its exact text with the write tool as `.cache/$year/DD/examples/inline/01.txt`, `02.txt` and so on, with no newline added, and load it with `from aoc.data import inline_example` and `inline_example($year, $day, N)`.
    - The expected value comes from the puzzle text and is written in the test.
    - Where the text walks through intermediate states, test those too. They find a misreading sooner than the final number does.
+   - A part with no worked example follows the first rule under When a part cannot be submitted.
 4. Look at the real input before you design the solution: its size, the range of the numbers, and any structure the text does not mention. Many puzzles are only tractable because of a property of the input. Note anything the examples do not cover, such as negatives, duplicates, blank lines or a much larger scale.
 5. Write `solutions/y$year/dayDD.py` (no `__init__.py` is needed, in either folder) with `part1(text: str)` and `part2(text: str)`, each returning the answer, and a `__main__` block that prints both for `aoc.data.puzzle_input($year, $day)`.
 6. Run `.venv/bin/python -m pytest tests/y$year/test_dayDD.py -k part1`, then run the solution on the real input.
@@ -76,7 +77,11 @@ An earlier attempt at this day may have been stopped part-way. Check first:
 
 ## When a part cannot be submitted
 
-- A part with no worked example in the text is not submitted. Say so in the note and George finishes it.
+- A part with no worked example in the text is submitted only when the solution passes a case of your own and a second method gives the same answer on the real input.
+  - Write a small input of your own for the part and work its answer out by hand. Make that a `test_partN_...` case, with your input written in the test. Never copy an example's text into the test.
+  - Write a second method in the test file. It may share the parsing with the solution and nothing else: use a different algorithm, or a solver such as `z3`. Add a `test_partN_...` case that asserts it gives the same answer as `partN` on `aoc.data.puzzle_input($year, $day)`. It has to run in seconds, because every later commit runs it again.
+  - Before you submit, run `.venv/bin/python -m pytest tests/y$year/test_dayDD.py -k partN -v` and see both cases PASSED and none skipped. `scripts/submit` refuses when a case fails. It does not notice a case that is missing or skipped.
+  - If the two methods disagree and you cannot find which is wrong, do not submit. The same holds if no second method runs in time. Put your answer and what you tried under Left for George.
 - The last star of the event, part two of the last day, has no puzzle: the site gives it once every other star is in. Do not submit anything for it. Treat the day as finished after part one, carry out step 10 and commit, and put the last star under Left for George.
 - If a script says the session cookie was not accepted, stop at once and write the note.
 - If a script reports a SITE PROBLEM of any other kind, do what its message says. Where it gives no instruction, run the same command once more after a minute, and if it fails again write the note.

@@ -37,7 +37,7 @@ The procedure the session follows is [`.claude/skills/solve-day/SKILL.md`](.clau
 Two things went wrong during the 2026 event.
 
 - **A slow machine on day 4.** Ten minutes before the unlock, `claude --version` took longer than 30 seconds to answer and most of the model checks got no reply. The session ran on the fallback model and took 14 minutes over the two stars. The commit check never finished in either attempt, so the day was left uncommitted. I committed it three days later, when the same check passed. I have not found what slowed the machine.
-- **A part with no worked example on day 7.** Part two's text gave no example to test against, and the skill does not send an answer for a part like that. The session had its answer about four minutes after the unlock and left it in its note. I had it sent nine hours later and it was right.
+- **A part with no worked example on day 7.** Part two's text gave no example to test against, and the skill did not send an answer for a part like that. The session had its answer about four minutes after the unlock and left it in its note. I had it sent nine hours later and it was right. The skill now sends an answer like that once a second, independent method gives the same result on the real input.
 
 Everything else happened in rehearsal on past puzzles or while building the runner.
 
